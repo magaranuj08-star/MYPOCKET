@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>दैनिक आम्दानी तथा खर्च अभिलेख प्रणाली</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Mukta & Noto Sans Devanagari -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Mukta"', '"Noto Sans Devanagari"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Mukta', 'Noto Sans Devanagari', sans-serif;
+            background-color: #f4f6f9;
+        }
+        /* Smooth scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Print styles for Monthly Report PDF export */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                font-size: 12px;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+            }
+            main {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-brand-900 text-white shadow-lg sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- Logo & Title -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20">
+                            <svg class="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-lg sm:text-xl font-bold leading-tight tracking-wide">दैनिक आम्दानी तथा खर्च</h1>
+                            <p class="text-xs text-brand-100 opacity-90" id="header-today-date">अभिलेख प्रणाली</p>
+                        </div>
+                    </div>
+                    <!-- Mobile BS Toggle -->
+                    <button id="bs-toggle-mobile" onclick="toggleBSDisplay()" class="md:hidden text-xs bg-white/10 hover:bg-white/20 border border-white/20 px-2.5 py-1.5 rounded-lg transition">
+                        BS मिति: चालु
+                    </button>
+                </div>
+
+                <!-- Navigation Tabs & Utilities -->
+                <div class="flex items-center justify-between md:justify-end gap-2 overflow-x-auto pb-1 md:pb-0">
+                    <nav class="flex items-center gap-1 bg-brand-800/60 p-1 rounded-xl border border-white/10" role="tablist">
+                        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all bg-white text-brand-900 shadow">
+                            ड्यासबोर्ड
+                        </button>
+                        <button onclick="switchTab('daily')" id="tab-daily" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all text-brand-100 hover:bg-white/10">
+                            दैनिक प्रतिवेदन
+                        </button>
+                        <button onclick="switchTab('monthly')" id="tab-monthly" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all text-brand-100 hover:bg-white/10">
+                            मासिक प्रतिवेदन
+                        </button>
+                    </nav>
+
+                    <button id="bs-toggle-desktop" onclick="toggleBSDisplay()" title="नेपाली BS मिति देखाउनुहोस् वा लुकाउनुहोस्" class="hidden md:flex items-center gap-1.5 text-xs bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 rounded-xl transition whitespace-nowrap">
+                        <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span id="bs-toggle-label">BS मिति: चालु</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Print-Only Report Header -->
+        <div class="print-only mb-6 border-b-2 border-slate-800 pb-3 text-center">
+            <h1 class="text-2xl font-bold text-slate-900">दैनिक आम्दानी तथा खर्च अभिलेख प्रणाली</h1>
+            <p class="text-sm text-slate-600 mt-1" id="print-report-subtitle">मासिक प्रतिवेदन</p>
+        </div>
+
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- Quick Action Bar & Title -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">आर्थिक सारांश (ड्यासबोर्ड)</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">आफ्नो आजको र चालु महिनाको आम्दानी, खर्च र बचतको अवस्था हेर्नुहोस्।</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openTransactionModal('आम्दानी')" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+                        आम्दानी थप्नुहोस्
+                    </button>
+                    <button onclick="openTransactionModal('खर्च')" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"></path></svg>
+                        खर्च थप्नुहोस्
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selected Month Summary Cards -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-slate-600 uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+                        छानिएको महिनाको सारांश (<span id="dash-month-label"></span>)
+                    </h3>
+                    <input type="month" id="dash-month-picker" onchange="renderDashboard()" class="text-xs sm:text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                    <!-- Total Income -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-slate-500">कुल आम्दानी (मासिक)</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1" id="dash-month-income">रु. ०.००</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12"></path></svg>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                            <span>आजको आम्दानी:</span>
+                            <span class="font-bold text-emerald-600" id="dash-today-income">रु. ०.००</span>
+                        </div>
+                    </div>
+
+                    <!-- Total Expense -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-100 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-slate-500">कुल खर्च (मासिक)</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-rose-700 mt-1" id="dash-month-expense">रु. ०.००</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-600">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 13l-5 5m0 0l-5-5m5 5V6"></path></svg>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                            <span>आजको खर्च:</span>
+                            <span class="font-bold text-rose-600" id="dash-today-expense">रु. ०.००</span>
+                        </div>
+                    </div>
+
+                    <!-- Net Balance -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-brand-100 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-slate-500">बचत / बाँकी रकम (मासिक)</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-brand-700 mt-1" id="dash-month-balance">रु. ०.००</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-brand-50 flex items-center justify-center text-brand-600">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                            <span>आजको बाँकी:</span>
+                            <span class="font-bold text-brand-700" id="dash-today-balance">रु. ०.००</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Income vs Expense Bar Chart -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-800">आम्दानी र खर्चको तुलना</h3>
+                        <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">मासिक चार्ट</span>
+                    </div>
+                    <div class="relative h-64 sm:h-72 w-full">
+                        <canvas id="incomeExpenseChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Expense by Category Donut Chart -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-800">श्रेणी अनुसार खर्च विवरण</h3>
+                        <span class="text-xs bg-rose-50 text-rose-600 px-2.5 py-1 rounded-full">खर्च अनुपात</span>
+                    </div>
+                    <div class="relative h-64 sm:h-72 w-full flex items-center justify-center">
+                        <canvas id="categoryPieChart"></canvas>
+                        <div id="category-chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+                            <svg class="w-10 h-10 mb-2 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+                            यस महिनामा कुनै खर्च प्रविष्टि छैन
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">पछिल्ला कारोबारहरू</h3>
+                        <p class="text-xs text-slate-500">अन्तिम ५ वटा आम्दानी वा खर्च अभिलेख</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openClearDemoModal()" class="text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg transition font-medium">
+                            सबै डाटा / डेमो हटाउनुहोस्
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3 px-4 font-semibold">मिति</th>
+                                <th class="py-3 px-4 font-semibold">शीर्षक / श्रेणी</th>
+                                <th class="py-3 px-4 font-semibold">माध्यम</th>
+                                <th class="py-3 px-4 font-semibold">कैफियत</th>
+                                <th class="py-3 px-4 font-semibold text-right">रकम (रु.)</th>
+                                <th class="py-3 px-4 font-semibold text-center">कार्य</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dash-recent-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- JS populates this -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: DAILY REPORT ==================== -->
+        <section id="view-daily" class="hidden space-y-6">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">दैनिक प्रतिवेदन</h2>
+                    <p class="text-sm text-slate-500 mt-0.5" id="daily-selected-bs-label">छानिएको मितिको सम्पूर्ण कारोबार विवरण</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <label for="daily-date-picker" class="text-sm font-medium text-slate-700">मिति छान्नुहोस्:</label>
+                        <input type="date" id="daily-date-picker" onchange="renderDailyReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600">
+                    </div>
+                    <button onclick="openTransactionModal('खर्च', document.getElementById('daily-date-picker').value)" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+                        प्रविष्टि थप्नुहोस्
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daily Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-emerald-700">यस दिनको कुल आम्दानी</p>
+                        <p class="text-2xl font-bold text-emerald-800 mt-1" id="daily-income">रु. ०.००</p>
+                    </div>
+                    <span class="p-2.5 rounded-xl bg-emerald-100 text-emerald-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12"></path></svg>
+                    </span>
+                </div>
+                <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-rose-700">यस दिनको कुल खर्च</p>
+                        <p class="text-2xl font-bold text-rose-800 mt-1" id="daily-expense">रु. ०.००</p>
+                    </div>
+                    <span class="p-2.5 rounded-xl bg-rose-100 text-rose-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 13l-5 5m0 0l-5-5m5 5V6"></path></svg>
+                    </span>
+                </div>
+                <div class="bg-brand-50/70 border border-brand-200 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-brand-700">यस दिनको बचत / बाँकी</p>
+                        <p class="text-2xl font-bold text-brand-900 mt-1" id="daily-balance">रु. ०.००</p>
+                    </div>
+                    <span class="p-2.5 rounded-xl bg-brand-100 text-brand-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Daily Transactions Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-slate-800">कारोबार सूची</h3>
+                    <span class="text-xs text-slate-500" id="daily-count-label">० कारोबार</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3 px-4 font-semibold">प्रकार</th>
+                                <th class="py-3 px-4 font-semibold">शीर्षक / श्रेणी</th>
+                                <th class="py-3 px-4 font-semibold">भुक्तानी माध्यम</th>
+                                <th class="py-3 px-4 font-semibold">कैफियत / विवरण</th>
+                                <th class="py-3 px-4 font-semibold text-right">रकम (रु.)</th>
+                                <th class="py-3 px-4 font-semibold text-center">सच्याउनुहोस् / हटाउनुहोस्</th>
+                            </tr>
+                        </thead>
+                        <tbody id="daily-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- JS populates -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: MONTHLY REPORT ==================== -->
+        <section id="view-monthly" class="hidden space-y-6">
+            <!-- Filter & Export Bar -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">मासिक प्रतिवेदन</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">वर्ष र महिना अनुसार सम्पूर्ण आम्दानी, खर्च र श्रेणीगत विश्लेषण</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="monthly-year-select" onchange="renderMonthlyReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600">
+                        <!-- JS populates -->
+                    </select>
+                    <select id="monthly-month-select" onchange="renderMonthlyReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600">
+                        <option value="0">जनवरी (पुस/माघ)</option>
+                        <option value="1">फेब्रुअरी (माघ/फागुन)</option>
+                        <option value="2">मार्च (फागुन/चैत)</option>
+                        <option value="3">अप्रिल (चैत/वैशाख)</option>
+                        <option value="4">मे (वैशाख/जेठ)</option>
+                        <option value="5">जुन (जेठ/असार)</option>
+                        <option value="6">जुलाई (असार/साउन)</option>
+                        <option value="7">अगस्ट (साउन/भदौ)</option>
+                        <option value="8">सेप्टेम्बर (भदौ/असोज)</option>
+                        <option value="9">अक्टोबर (असोज/कात्तिक)</option>
+                        <option value="10">नोभेम्बर (कात्तिक/मंसिर)</option>
+                        <option value="11">डिसेम्बर (मंसिर/पुस)</option>
+                    </select>
+                    <button onclick="exportMonthlyCSV()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        CSV डाउनलोड
+                    </button>
+                    <button onclick="printMonthlyReport()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                        प्रिन्ट / PDF डाउनलोड
+                    </button>
+                </div>
+            </div>
+
+            <!-- Monthly Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 print-card">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-200 print-card">
+                    <p class="text-xs font-semibold text-emerald-700 uppercase">मासिक कुल आम्दानी</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1" id="monthly-income">रु. ०.००</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-200 print-card">
+                    <p class="text-xs font-semibold text-rose-700 uppercase">मासिक कुल खर्च</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-rose-700 mt-1" id="monthly-expense">रु. ०.००</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-brand-200 print-card">
+                    <p class="text-xs font-semibold text-brand-700 uppercase">मासिक बचत</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-brand-800 mt-1" id="monthly-savings">रु. ०.००</p>
+                </div>
+            </div>
+
+            <!-- Daily Spending Bar Chart -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-card">
+                <h3 class="text-base font-bold text-slate-800 mb-3">दैनिक खर्च र आम्दानी प्रवृत्ति</h3>
+                <div class="relative h-64 w-full">
+                    <canvas id="monthlyTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Category Breakdown & Daily Trend Tables -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Category Breakdown -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+                    <div class="p-4 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800">श्रेणी अनुसार खर्च विश्लेषण</h3>
+                        <p class="text-xs text-slate-500">सबैभन्दा बढी खर्च भएको श्रेणी शीर्षमा</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                                <tr>
+                                    <th class="py-2.5 px-4 font-semibold">श्रेणी</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">कुल रकम (रु.)</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">प्रतिशत</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monthly-category-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- JS populates -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Daily Trend Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
+                    <div class="p-4 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800">दैनिक सारांश तालिका</h3>
+                        <p class="text-xs text-slate-500">कारोबार भएका दिनहरूको विवरण</p>
+                    </div>
+                    <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase sticky top-0">
+                                <tr>
+                                    <th class="py-2.5 px-4 font-semibold">मिति</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">आम्दानी</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">खर्च</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">बाँकी</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monthly-daily-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- JS populates -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            दैनिक आम्दानी तथा खर्च अभिलेख प्रणाली &bull; तपाईंको सम्पूर्ण डाटा सुरक्षित रूपमा ब्राउजरको <span class="font-semibold">localStorage</span> मा बचत हुन्छ।
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL: ADD / EDIT TRANSACTION ==================== -->
+    <div id="transaction-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+            <div class="bg-brand-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-lg font-bold" id="modal-title">नयाँ प्रविष्टि थप्नुहोस्</h3>
+                <button onclick="closeTransactionModal()" class="text-white/70 hover:text-white p-1 rounded-lg hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="transaction-form" onsubmit="handleFormSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="tx-id">
+                
+                <!-- Type Toggle -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">प्रकार छान्नुहोस्</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="type-btn-income" onclick="setFormType('आम्दानी')" class="py-2.5 rounded-xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5">
+                            + आम्दानी
+                        </button>
+                        <button type="button" id="type-btn-expense" onclick="setFormType('खर्च')" class="py-2.5 rounded-xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5">
+                            - खर्च
+                        </button>
+                    </div>
+                    <input type="hidden" id="tx-type" value="खर्च">
+                </div>
+
+                <!-- Date & Live BS Preview -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="tx-date" class="text-sm font-semibold text-slate-700">मिति (AD)</label>
+                        <span id="tx-bs-preview" class="text-xs font-medium text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md"></span>
+                    </div>
+                    <input type="date" id="tx-date" required oninput="updateModalBSPreview()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Category -->
+                    <div>
+                        <label for="tx-category" class="block text-sm font-semibold text-slate-700 mb-1">शीर्षक / श्रेणी</label>
+                        <select id="tx-category" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600">
+                            <!-- JS populates based on type -->
+                        </select>
+                    </div>
+                    <!-- Amount -->
+                    <div>
+                        <label for="tx-amount" class="block text-sm font-semibold text-slate-700 mb-1">रकम (रु.)</label>
+                        <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="उदा: 1500" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600">
+                    </div>
+                </div>
+
+                <!-- Payment Method -->
+                <div>
+                    <label for="tx-payment" class="block text-sm font-semibold text-slate-700 mb-1">भुक्तानीको माध्यम</label>
+                    <select id="tx-payment" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600">
+                        <option value="नगद">नगद</option>
+                        <option value="बैंक ट्रान्सफर">बैंक ट्रान्सफर</option>
+                        <option value="इसेवा/खल्ती/QR">इसेवा/खल्ती/QR</option>
+                    </select>
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <label for="tx-notes" class="block text-sm font-semibold text-slate-700 mb-1">कैफियत / विवरण</label>
+                    <textarea id="tx-notes" rows="2" placeholder="थप विवरण लेख्नुहोस्..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
+                </div>
+
+                <!-- Submit Actions -->
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeTransactionModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                        रद्द गर्नुहोस्
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition">
+                        बचत गर्नुहोस्
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRMATION (NO alert/confirm) ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h4 class="text-lg font-bold text-slate-800" id="confirm-title">निश्चित हुनुहुन्छ?</h4>
+            <p class="text-sm text-slate-500 mt-1" id="confirm-message">यो कार्य पूर्ववत गर्न सकिने छैन।</p>
+            <div class="flex items-center justify-center gap-3 mt-5">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">रद्द गर्नुहोस्</button>
+                <button id="confirm-action-btn" class="flex-1 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">हटाउनुहोस्</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================
+         * CONSTANTS & CATEGORIES
+         * ============================================================ */
+        const STORAGE_KEY = 'nepali_income_expense_records_v1';
+        const BS_PREF_KEY = 'nepali_show_bs_dates_v1';
+
+        const INCOME_CATEGORIES = ['तलब', 'व्यवसाय', 'ब्याज/लाभांश', 'अन्य'];
+        const EXPENSE_CATEGORIES = [
+            'खाना/किराना',
+            'यातायात',
+            'भाडा',
+            'बिल/बिजुली/इन्टरनेट',
+            'स्वास्थ्य',
+            'शिक्षा',
+            'किनमेल',
+            'मनोरञ्जन',
+            'अन्य'
+        ];
+
+        const NEPALI_MONTHS_BS = [
+            'वैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज',
+            'कात्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'
+        ];
+        const AD_MONTHS_NE = [
+            'जनवरी', 'फेब्रुअरी', 'मार्च', 'अप्रिल', 'मे', 'जुन',
+            'जुलाई', 'अगस्ट', 'सेप्टेम्बर', 'अक्टोबर', 'नोभेम्बर', 'डिसेम्बर'
+        ];
+
+        // Chart instances
+        let incomeExpenseChartInstance = null;
+        let categoryPieChartInstance = null;
+        let monthlyTrendChartInstance = null;
+
+        // Global state
+        let transactions = [];
+        let showBS = localStorage.getItem(BS_PREF_KEY) !== 'false';
+        let pendingConfirmCallback = null;
+
+        /* ============================================================
+         * NEPALI NUMBER & CURRENCY FORMATTING
+         * ============================================================ */
+        function toNepaliDigits(numStr) {
+            const digits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+            return String(numStr).replace(/\d/g, d => digits[d]);
+        }
+
+        function formatNPR(amount) {
+            const num = Number(amount) || 0;
+            const isNegative = num < 0;
+            const absNum = Math.abs(num);
+            // South Asian grouping (e.g., 1,23,456.00)
+            const parts = absNum.toFixed(2).split('.');
+            let intPart = parts[0];
+            const decPart = parts[1];
+            if (intPart.length > 3) {
+                const lastThree = intPart.slice(-3);
+                const otherNumbers = intPart.slice(0, -3);
+                intPart = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree;
+            }
+            const formatted = `${intPart}.${decPart}`;
+            return `${isNegative ? '-' : ''}रु. ${toNepaliDigits(formatted)}`;
+        }
+
+        /* ============================================================
+         * SIMPLE ACCURATE AD -> BS CONVERTER (Approximate Reference Engine)
+         * Anchored to 2026-04-14 AD = 2083-01-01 BS
+         * ============================================================ */
+        const BS_MONTH_DAYS = {
+            2080: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30],
+            2081: [31, 31, 32, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+            2082: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
+            2083: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
+            2084: [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30],
+            2085: [31, 32, 31, 32, 31, 30, 30, 29, 30, 29, 30, 31],
+        };
+
+        function convertADtoBS(adDateStr) {
+            if (!adDateStr) return '';
+            const [y, m, d] = adDateStr.split('-').map(Number);
+            const target = new Date(Date.UTC(y, m - 1, d));
+            // Reference: 2026-04-14 AD = 2083-01-01 BS
+            const refAD = new Date(Date.UTC(2026, 3, 14));
+            let diffDays = Math.floor((target - refAD) / (1000 * 60 * 60 * 24));
+
+            let bsYear = 2083;
+            let bsMonth = 0; // 0-indexed (वैशाख)
+            let bsDay = 1;
+
+            if (diffDays >= 0) {
+                while (diffDays > 0) {
+                    const daysInYear = BS_MONTH_DAYS[bsYear] || BS_MONTH_DAYS[2083];
+                    const daysInMonth = daysInYear[bsMonth];
+                    if (bsDay + diffDays <= daysInMonth) {
+                        bsDay += diffDays;
+                        diffDays = 0;
+                    } else {
+                        diffDays -= (daysInMonth - bsDay + 1);
+                        bsDay = 1;
+                        bsMonth++;
+                        if (bsMonth >= 12) {
+                            bsMonth = 0;
+                            bsYear++;
+                        }
+                    }
+                }
+            } else {
+                diffDays = Math.abs(diffDays);
+                while (diffDays > 0) {
+                    if (bsDay - diffDays >= 1) {
+                        bsDay -= diffDays;
+                        diffDays = 0;
+                    } else {
+                        diffDays -= bsDay;
+                        bsMonth--;
+                        if (bsMonth < 0) {
+                            bsMonth = 11;
+                            bsYear--;
+                        }
+                        const daysInYear = BS_MONTH_DAYS[bsYear] || BS_MONTH_DAYS[2082];
+                        bsDay = daysInYear[bsMonth];
+                    }
+                }
+            }
+            return `${toNepaliDigits(bsYear)} ${NEPALI_MONTHS_BS[bsMonth]} ${toNepaliDigits(bsDay)}`;
+        }
+
+        function formatDisplayDate(adDateStr) {
+            if (!adDateStr) return '';
+            if (showBS) {
+                return `<span class="font-medium text-slate-800">${convertADtoBS(adDateStr)}</span><span class="block text-[11px] text-slate-400">${adDateStr}</span>`;
+            }
+            return `<span class="font-medium text-slate-800">${adDateStr}</span>`;
+        }
+
+        function toggleBSDisplay() {
+            showBS = !showBS;
+            localStorage.setItem(BS_PREF_KEY, showBS);
+            const text = showBS ? 'BS मिति: चालु' : 'BS मिति: बन्द';
+            document.getElementById('bs-toggle-label').textContent = text;
+            document.getElementById('bs-toggle-mobile').textContent = text;
+            updateHeaderDate();
+            renderAll();
+        }
+
+        function getTodayAD() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getOffsetDateAD(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        /* ============================================================
+         * STORAGE & DEMO DATA
+         * ============================================================ */
+        function getDemoTransactions() {
+            return [
+                {
+                    id: 'demo-1',
+                    date: getTodayAD(),
+                    type: 'आम्दानी',
+                    category: 'तलब',
+                    amount: 45000,
+                    payment: 'बैंक ट्रान्सफर',
+                    notes: 'मासिक तलब जम्मा'
+                },
+                {
+                    id: 'demo-2',
+                    date: getTodayAD(),
+                    type: 'खर्च',
+                    category: 'खाना/किराना',
+                    amount: 1250,
+                    payment: 'इसेवा/खल्ती/QR',
+                    notes: 'तरकारी, दाल र चामल खरिद'
+                },
+                {
+                    id: 'demo-3',
+                    date: getOffsetDateAD(-1),
+                    type: 'खर्च',
+                    category: 'यातायात',
+                    amount: 600,
+                    payment: 'नगद',
+                    notes: 'पेट्रोल र स्थानीय भाडा'
+                },
+                {
+                    id: 'demo-4',
+                    date: getOffsetDateAD(-2),
+                    type: 'खर्च',
+                    category: 'बिल/बिजुली/इन्टरनेट',
+                    amount: 1850,
+                    payment: 'इसेवा/खल्ती/QR',
+                    notes: 'फाइबर इन्टरनेट र बिजुली बिल'
+                },
+                {
+                    id: 'demo-5',
+                    date: getOffsetDateAD(-3),
+                    type: 'आम्दानी',
+                    category: 'व्यवसाय',
+                    amount: 8500,
+                    payment: 'नगद',
+                    notes: 'अतिरिक्त परामर्श सेवाबाट आम्दानी'
+                },
+                {
+                    id: 'demo-6',
+                    date: getOffsetDateAD(-4),
+                    type: 'खर्च',
+                    category: 'स्वास्थ्य',
+                    amount: 950,
+                    payment: 'नगद',
+                    notes: 'औषधि खरिद'
+                }
+            ];
+        }
+
+        function loadTransactions() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw === null) {
+                    transactions = getDemoTransactions();
+                    saveTransactions();
+                } else {
+                    transactions = JSON.parse(raw) || [];
+                }
+            } catch (e) {
+                console.error('Failed to load from localStorage:', e);
+                transactions = [];
+            }
+        }
+
+        function saveTransactions() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+            } catch (e) {
+                showToast('डाटा बचत गर्न समस्या भयो!', 'error');
+            }
+        }
+
+        /* ============================================================
+         * UI NAVIGATION & HELPERS
+         * ============================================================ */
+        function switchTab(tabName) {
+            ['dashboard', 'daily', 'monthly'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all bg-white text-brand-900 shadow';
+                } else {
+                    btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all text-brand-100 hover:bg-white/10';
+                }
+            });
+            if (tabName === 'dashboard') renderDashboard();
+            if (tabName === 'daily') renderDailyReport();
+            if (tabName === 'monthly') renderMonthlyReport();
+        }
+
+        function updateHeaderDate() {
+            const today = getTodayAD();
+            const label = showBS
+                ? `आज: ${convertADtoBS(today)} (${today})`
+                : `आज: ${today}`;
+            document.getElementById('header-today-date').textContent = label;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600' : 'bg-emerald-600';
+            toast.className = `${bgClass} text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium pointer-events-auto transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        /* ============================================================
+         * MODAL LOGIC (ADD / EDIT / CONFIRM)
+         * ============================================================ */
+        function setFormType(type, selectedCategory = '') {
+            document.getElementById('tx-type').value = type;
+            const incBtn = document.getElementById('type-btn-income');
+            const expBtn = document.getElementById('type-btn-expense');
+
+            if (type === 'आम्दानी') {
+                incBtn.className = 'py-2.5 rounded-xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5 bg-emerald-50 border-emerald-600 text-emerald-700';
+                expBtn.className = 'py-2.5 rounded-xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-500 hover:bg-slate-50';
+            } else {
+                expBtn.className = 'py-2.5 rounded-xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5 bg-rose-50 border-rose-600 text-rose-700';
+                incBtn.className = 'py-2.5 rounded-xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-500 hover:bg-slate-50';
+            }
+
+            const catSelect = document.getElementById('tx-category');
+            const categories = type === 'आम्दानी' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+            catSelect.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            if (selectedCategory && categories.includes(selectedCategory)) {
+                catSelect.value = selectedCategory;
+            }
+        }
+
+        function updateModalBSPreview() {
+            const val = document.getElementById('tx-date').value;
+            document.getElementById('tx-bs-preview').textContent = val ? `BS: ${convertADtoBS(val)}` : '';
+        }
+
+        function openTransactionModal(defaultType = 'खर्च', defaultDate = null, editId = null) {
+            const modal = document.getElementById('transaction-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (editId) {
+                const tx = transactions.find(t => t.id === editId);
+                if (!tx) return;
+                document.getElementById('modal-title').textContent = 'प्रविष्टि सच्याउनुहोस्';
+                document.getElementById('tx-id').value = tx.id;
+                document.getElementById('tx-date').value = tx.date;
+                setFormType(tx.type, tx.category);
+                document.getElementById('tx-amount').value = tx.amount;
+                document.getElementById('tx-payment').value = tx.payment;
+                document.getElementById('tx-notes').value = tx.notes || '';
+            } else {
+                document.getElementById('modal-title').textContent = 'नयाँ प्रविष्टि थप्नुहोस्';
+                document.getElementById('tx-id').value = '';
+                document.getElementById('tx-date').value = defaultDate || getTodayAD();
+                setFormType(defaultType);
+                document.getElementById('tx-amount').value = '';
+                document.getElementById('tx-payment').value = 'नगद';
+                document.getElementById('tx-notes').value = '';
+            }
+            updateModalBSPreview();
+        }
+
+        function closeTransactionModal() {
+            const modal = document.getElementById('transaction-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('tx-id').value;
+            const entry = {
+                id: id || 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                date: document.getElementById('tx-date').value,
+                type: document.getElementById('tx-type').value,
+                category: document.getElementById('tx-category').value,
+                amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+                payment: document.getElementById('tx-payment').value,
+                notes: document.getElementById('tx-notes').value.trim()
+            };
+
+            if (id) {
+                const idx = transactions.findIndex(t => t.id === id);
+                if (idx !== -1) transactions[idx] = entry;
+                showToast('प्रविष्टि सफलतापूर्वक सच्याइयो!');
+            } else {
+                transactions.push(entry);
+                showToast('नयाँ प्रविष्टि सफलतापूर्वक थपियो!');
+            }
+
+            saveTransactions();
+            closeTransactionModal();
+            renderAll();
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirm-action-btn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+            closeConfirmModal();
+        });
+
+        function confirmDelete(id) {
+            openConfirmModal(
+                'प्रविष्टि हटाउनुहोस्?',
+                'के तपाईं यो कारोबार अभिलेख स्थायी रूपमा हटाउन चाहनुहुन्छ?',
+                () => {
+                    transactions = transactions.filter(t => t.id !== id);
+                    saveTransactions();
+                    showToast('प्रविष्टि हटाइयो।', 'error');
+                    renderAll();
+                }
+            );
+        }
+
+        function openClearDemoModal() {
+            openConfirmModal(
+                'सबै डाटा हटाउनुहोस्?',
+                'यसले डेमो र तपाईंले राख्नुभएका सबै अभिलेखहरू हटाउनेछ।',
+                () => {
+                    transactions = [];
+                    saveTransactions();
+                    showToast('सबै डाटा खाली गरियो।', 'error');
+                    renderAll();
+                }
+            );
+        }
+
+        /* ============================================================
+         * RENDER 1: DASHBOARD
+         * ============================================================ */
+        function renderDashboard() {
+            const picker = document.getElementById('dash-month-picker');
+            if (!picker.value) {
+                picker.value = getTodayAD().slice(0, 7);
+            }
+            const selectedYM = picker.value; // YYYY-MM
+            const [y, m] = selectedYM.split('-').map(Number);
+            document.getElementById('dash-month-label').textContent = `${AD_MONTHS_NE[m - 1]} ${toNepaliDigits(y)}`;
+
+            const today = getTodayAD();
+
+            const monthTxs = transactions.filter(t => t.date.startsWith(selectedYM));
+            const todayTxs = transactions.filter(t => t.date === today);
+
+            const mIncome = monthTxs.filter(t => t.type === 'आम्दानी').reduce((s, t) => s + t.amount, 0);
+            const mExpense = monthTxs.filter(t => t.type === 'खर्च').reduce((s, t) => s + t.amount, 0);
+            const tIncome = todayTxs.filter(t => t.type === 'आम्दानी').reduce((s, t) => s + t.amount, 0);
+            const tExpense = todayTxs.filter(t => t.type === 'खर्च').reduce((s, t) => s + t.amount, 0);
+
+            document.getElementById('dash-month-income').textContent = formatNPR(mIncome);
+            document.getElementById('dash-month-expense').textContent = formatNPR(mExpense);
+            document.getElementById('dash-month-balance').textContent = formatNPR(mIncome - mExpense);
+
+            document.getElementById('dash-today-income').textContent = formatNPR(tIncome);
+            document.getElementById('dash-today-expense').textContent = formatNPR(tExpense);
+            document.getElementById('dash-today-balance').textContent = formatNPR(tIncome - tExpense);
+
+            renderDashboardCharts(mIncome, mExpense, monthTxs);
+
+            // Recent 5 transactions
+            const tbody = document.getElementById('dash-recent-tbody');
+            const recent = [...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+            if (recent.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">कुनै पनि कारोबार भेटिएन। माथिबाट नयाँ प्रविष्टि थप्नुहोस्।</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = recent.map(tx => {
+                const isInc = tx.type === 'आम्दानी';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 whitespace-nowrap">${formatDisplayDate(tx.date)}</td>
+                        <td class="py-3 px-4">
+                            <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                                <span class="w-2 h-2 rounded-full ${isInc ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                                ${tx.category}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 text-xs">${tx.payment}</td>
+                        <td class="py-3 px-4 text-slate-500 text-xs max-w-[180px] truncate">${tx.notes || '-'}</td>
+                        <td class="py-3 px-4 text-right font-bold whitespace-nowrap ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${isInc ? '+' : '-'} ${formatNPR(tx.amount)}
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="openTransactionModal('${tx.type}', null, '${tx.id}')" class="text-brand-600 hover:bg-brand-50 px-2 py-1 rounded-lg text-xs font-medium">सच्याउनुहोस्</button>
+                            <button onclick="confirmDelete('${tx.id}')" class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg text-xs font-medium ml-1">हटाउनुहोस्</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderDashboardCharts(mIncome, mExpense, monthTxs) {
+            // 1. Income vs Expense Bar Chart
+            const ctxBar = document.getElementById('incomeExpenseChart').getContext('2d');
+            if (incomeExpenseChartInstance) incomeExpenseChartInstance.destroy();
+            incomeExpenseChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['कुल आम्दानी', 'कुल खर्च', 'बचत / बाँकी'],
+                    datasets: [{
+                        label: 'रकम (रु.)',
+                        data: [mIncome, mExpense, Math.max(0, mIncome - mExpense)],
+                        backgroundColor: ['#059669', '#e11d48', '#4f46e5'],
+                        borderRadius: 10,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Category Expense Donut Chart
+            const catMap = {};
+            monthTxs.filter(t => t.type === 'खर्च').forEach(t => {
+                catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+            });
+            const labels = Object.keys(catMap);
+            const values = Object.values(catMap);
+            const emptyState = document.getElementById('category-chart-empty');
+            const pieCanvas = document.getElementById('categoryPieChart');
+
+            if (categoryPieChartInstance) categoryPieChartInstance.destroy();
+            if (labels.length === 0) {
+                emptyState.classList.remove('hidden');
+                pieCanvas.style.opacity = '0';
+            } else {
+                emptyState.classList.add('hidden');
+                pieCanvas.style.opacity = '1';
+                categoryPieChartInstance = new Chart(pieCanvas.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: [
+                                '#e11d48', '#f59e0b', '#4f46e5', '#06b6d4',
+                                '#8b5cf6', '#ec4899', '#10b981', '#64748b', '#f97316'
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { boxWidth: 12, font: { family: 'Mukta' } }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        /* ============================================================
+         * RENDER 2: DAILY REPORT
+         * ============================================================ */
+        function renderDailyReport() {
+            const picker = document.getElementById('daily-date-picker');
+            if (!picker.value) picker.value = getTodayAD();
+            const date = picker.value;
+
+            document.getElementById('daily-selected-bs-label').textContent = showBS
+                ? `मिति: ${convertADtoBS(date)} (${date})`
+                : `मिति: ${date}`;
+
+            const dayTxs = transactions.filter(t => t.date === date);
+            const income = dayTxs.filter(t => t.type === 'आम्दानी').reduce((s, t) => s + t.amount, 0);
+            const expense = dayTxs.filter(t => t.type === 'खर्च').reduce((s, t) => s + t.amount, 0);
+
+            document.getElementById('daily-income').textContent = formatNPR(income);
+            document.getElementById('daily-expense').textContent = formatNPR(expense);
+            document.getElementById('daily-balance').textContent = formatNPR(income - expense);
+            document.getElementById('daily-count-label').textContent = `${toNepaliDigits(dayTxs.length)} कारोबार`;
+
+            const tbody = document.getElementById('daily-tbody');
+            if (dayTxs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">यस दिनमा कुनै पनि आम्दानी वा खर्च अभिलेख छैन।</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = dayTxs.map(tx => {
+                const isInc = tx.type === 'आम्दानी';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${isInc ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${tx.type}</span>
+                        </td>
+                        <td class="py-3 px-4 font-medium text-slate-800">${tx.category}</td>
+                        <td class="py-3 px-4 text-slate-600 text-xs">${tx.payment}</td>
+                        <td class="py-3 px-4 text-slate-500 text-xs">${tx.notes || '-'}</td>
+                        <td class="py-3 px-4 text-right font-bold whitespace-nowrap ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${isInc ? '+' : '-'} ${formatNPR(tx.amount)}
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="openTransactionModal('${tx.type}', null, '${tx.id}')" class="text-brand-600 hover:bg-brand-50 px-2.5 py-1 rounded-lg text-xs font-medium">सच्याउनुहोस्</button>
+                            <button onclick="confirmDelete('${tx.id}')" class="text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg text-xs font-medium ml-1">हटाउनुहोस्</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        /* ============================================================
+         * RENDER 3: MONTHLY REPORT
+         * ============================================================ */
+        function initMonthlySelectors() {
+            const yearSel = document.getElementById('monthly-year-select');
+            const currentYear = new Date().getFullYear();
+            yearSel.innerHTML = '';
+            for (let y = currentYear - 2; y <= currentYear + 2; y++) {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = toNepaliDigits(y);
+                if (y === currentYear) opt.selected = true;
+                yearSel.appendChild(opt);
+            }
+            document.getElementById('monthly-month-select').value = new Date().getMonth();
+        }
+
+        function getSelectedMonthTransactions() {
+            const y = document.getElementById('monthly-year-select').value;
+            const m = String(Number(document.getElementById('monthly-month-select').value) + 1).padStart(2, '0');
+            const prefix = `${y}-${m}`;
+            return {
+                y: Number(y),
+                m: Number(m),
+                prefix,
+                list: transactions.filter(t => t.date.startsWith(prefix))
+            };
+        }
+
+        function renderMonthlyReport() {
+            const { y, m, list } = getSelectedMonthTransactions();
+            document.getElementById('print-report-subtitle').textContent = `मासिक प्रतिवेदन: ${AD_MONTHS_NE[m - 1]} ${toNepaliDigits(y)}`;
+
+            const income = list.filter(t => t.type === 'आम्दानी').reduce((s, t) => s + t.amount, 0);
+            const expense = list.filter(t => t.type === 'खर्च').reduce((s, t) => s + t.amount, 0);
+
+            document.getElementById('monthly-income').textContent = formatNPR(income);
+            document.getElementById('monthly-expense').textContent = formatNPR(expense);
+            document.getElementById('monthly-savings').textContent = formatNPR(income - expense);
+
+            // Category Breakdown
+            const catMap = {};
+            list.filter(t => t.type === 'खर्च').forEach(t => {
+                catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+            });
+            const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+            const catTbody = document.getElementById('monthly-category-tbody');
+            if (sortedCats.length === 0) {
+                catTbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-400">यस महिनामा कुनै खर्च छैन</td></tr>`;
+            } else {
+                catTbody.innerHTML = sortedCats.map(([cat, amt]) => {
+                    const pct = expense > 0 ? ((amt / expense) * 100).toFixed(1) : '0.0';
+                    return `
+                        <tr>
+                            <td class="py-2.5 px-4 font-medium text-slate-800">${cat}</td>
+                            <td class="py-2.5 px-4 text-right font-semibold text-rose-600">${formatNPR(amt)}</td>
+                            <td class="py-2.5 px-4 text-right text-slate-600">${toNepaliDigits(pct)}%</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Daily Trend Aggregation
+            const daysInMonth = new Date(y, m, 0).getDate();
+            const dailyLabels = [];
+            const dailyIncArr = [];
+            const dailyExpArr = [];
+            const dailyMap = {};
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                dailyLabels.push(toNepaliDigits(d));
+                dailyMap[key] = { inc: 0, exp: 0 };
+            }
+            list.forEach(t => {
+                if (dailyMap[t.date]) {
+                    if (t.type === 'आम्दानी') dailyMap[t.date].inc += t.amount;
+                    else dailyMap[t.date].exp += t.amount;
+                }
+            });
+            Object.keys(dailyMap).sort().forEach(k => {
+                dailyIncArr.push(dailyMap[k].inc);
+                dailyExpArr.push(dailyMap[k].exp);
+            });
+
+            // Render Trend Chart
+            const ctx = document.getElementById('monthlyTrendChart').getContext('2d');
+            if (monthlyTrendChartInstance) monthlyTrendChartInstance.destroy();
+            monthlyTrendChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dailyLabels,
+                    datasets: [
+                        { label: 'आम्दानी', data: dailyIncArr, backgroundColor: '#10b981', borderRadius: 4 },
+                        { label: 'खर्च', data: dailyExpArr, backgroundColor: '#f43f5e', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // Daily Trend Table (only days with transactions)
+            const activeDays = Object.entries(dailyMap).filter(([, v]) => v.inc > 0 || v.exp > 0).sort((a, b) => b[0].localeCompare(a[0]));
+            const dailyTbody = document.getElementById('monthly-daily-tbody');
+            if (activeDays.length === 0) {
+                dailyTbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">कुनै कारोबार छैन</td></tr>`;
+            } else {
+                dailyTbody.innerHTML = activeDays.map(([date, val]) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 whitespace-nowrap">${formatDisplayDate(date)}</td>
+                        <td class="py-2.5 px-4 text-right text-emerald-600 font-medium">${formatNPR(val.inc)}</td>
+                        <td class="py-2.5 px-4 text-right text-rose-600 font-medium">${formatNPR(val.exp)}</td>
+                        <td class="py-2.5 px-4 text-right font-bold text-slate-800">${formatNPR(val.inc - val.exp)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function exportMonthlyCSV() {
+            const { y, m, list } = getSelectedMonthTransactions();
+            if (list.length === 0) {
+                showToast('डाउनलोड गर्नका लागि यस महिनामा कुनै डाटा छैन।', 'error');
+                return;
+            }
+            const headers = ['मिति (AD)', 'मिति (BS)', 'प्रकार', 'शीर्षक/श्रेणी', 'रकम (रु.)', 'भुक्तानी माध्यम', 'कैफियत'];
+            const rows = list.sort((a, b) => a.date.localeCompare(b.date)).map(t => [
+                t.date,
+                convertADtoBS(t.date),
+                t.type,
+                t.category,
+                t.amount,
+                t.payment,
+                `"${(t.notes || '').replace(/"/g, '""')}"`
+            ]);
+            // Add UTF-8 BOM for proper Nepali text in Excel
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `income-expense-${y}-${String(m).padStart(2, '0')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV प्रतिवेदन डाउनलोड भयो!');
+        }
+
+        function printMonthlyReport() {
+            window.print();
+        }
+
+        /* ============================================================
+         * INITIALIZATION
+         * ============================================================ */
+        function renderAll() {
+            renderDashboard();
+            renderDailyReport();
+            renderMonthlyReport();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTransactions();
+            initMonthlySelectors();
+            const text = showBS ? 'BS मिति: चालु' : 'BS मिति: बन्द';
+            document.getElementById('bs-toggle-label').textContent = text;
+            document.getElementById('bs-toggle-mobile').textContent = text;
+            updateHeaderDate();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
